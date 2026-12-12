@@ -1,0 +1,2152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>SubWatch — See where your subscriptions go</title>
+<meta name="description" content="Track what your subscriptions really cost. Four currencies, four languages, and nothing ever leaves your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%BE%3C/text%3E%3C/svg%3E">
+<style>
+  *, *::before, *::after { margin: 0; }
+</style>
+</head>
+<body>
+<style>
+  /* ─────────────────────────────────────────────
+     Tokens
+     ───────────────────────────────────────────── */
+  :root {
+    --bg: #ECF1F0;
+    --surface: #FFFFFF;
+    --surface-2: #F4F8F7;
+    --line: #DBE4E2;
+    --line-2: #C4D2CF;
+    --ink: #0B1917;
+    --ink-2: #3B4C49;
+    --ink-3: #6D807C;
+    --accent: #0E7C6B;
+    --accent-ink: #095648;
+    --accent-soft: #D8EDE8;
+    --accent-track: #E4EDEB;
+    --on-accent: #FFFFFF;
+    --alert: #B4400F;
+    --alert-ink: #8E320B;
+    --alert-soft: #FAE4D9;
+    --shadow: 0 1px 1px rgba(11, 25, 23, .04), 0 10px 28px -18px rgba(11, 25, 23, .35);
+    --radius: 8px;
+    --radius-sm: 5px;
+
+    --sans: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont,
+            "Apple SD Gothic Neo", "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+            "Yu Gothic", "PingFang SC", "Microsoft YaHei", "Segoe UI",
+            "Noto Sans KR", "Noto Sans JP", "Noto Sans SC", "Malgun Gothic", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #08100F;
+      --surface: #0F1B19;
+      --surface-2: #152321;
+      --line: #22322F;
+      --line-2: #33463F;
+      --ink: #E7F1EF;
+      --ink-2: #B0C3BF;
+      --ink-3: #7C918D;
+      --accent: #43BFA6;
+      --accent-ink: #7EDBC5;
+      --accent-soft: #10322C;
+      --accent-track: #1A2A27;
+      --on-accent: #05201B;
+      --alert: #F98A4B;
+      --alert-ink: #FCA870;
+      --alert-soft: #332015;
+      --shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 12px 30px -20px rgba(0, 0, 0, .8);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #08100F;
+    --surface: #0F1B19;
+    --surface-2: #152321;
+    --line: #22322F;
+    --line-2: #33463F;
+    --ink: #E7F1EF;
+    --ink-2: #B0C3BF;
+    --ink-3: #7C918D;
+    --accent: #43BFA6;
+    --accent-ink: #7EDBC5;
+    --accent-soft: #10322C;
+    --accent-track: #1A2A27;
+    --on-accent: #05201B;
+    --alert: #F98A4B;
+    --alert-ink: #FCA870;
+    --alert-soft: #332015;
+    --shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 12px 30px -20px rgba(0, 0, 0, .8);
+  }
+
+  :root[data-theme="light"] {
+    --bg: #ECF1F0;
+    --surface: #FFFFFF;
+    --surface-2: #F4F8F7;
+    --line: #DBE4E2;
+    --line-2: #C4D2CF;
+    --ink: #0B1917;
+    --ink-2: #3B4C49;
+    --ink-3: #6D807C;
+    --accent: #0E7C6B;
+    --accent-ink: #095648;
+    --accent-soft: #D8EDE8;
+    --accent-track: #E4EDEB;
+    --on-accent: #FFFFFF;
+    --alert: #B4400F;
+    --alert-ink: #8E320B;
+    --alert-soft: #FAE4D9;
+    --shadow: 0 1px 1px rgba(11, 25, 23, .04), 0 10px 28px -18px rgba(11, 25, 23, .35);
+  }
+
+  /* ─────────────────────────────────────────────
+     Base
+     ───────────────────────────────────────────── */
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+
+  .wrap {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 28px 20px 72px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .eyebrow {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  /* ─────────────────────────────────────────────
+     Top bar
+     ───────────────────────────────────────────── */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .brand h1 {
+    margin: 2px 0 0;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -.02em;
+    text-wrap: balance;
+  }
+
+  .brand p { margin: 3px 0 0; font-size: 13px; color: var(--ink-3); }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  .field select {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .fx-sum { color: var(--ink-3); font-weight: 500; font-size: 12px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .14s ease, border-color .14s ease;
+  }
+
+  .btn:hover { background: var(--surface-2); border-color: var(--ink-3); }
+
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn-primary:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+
+  .btn-ghost { border-color: transparent; background: transparent; color: var(--ink-3); padding: 5px 8px; }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--ink); border-color: transparent; }
+  .btn-sm { padding: 4px 8px; font-size: 12px; }
+  .btn-danger { color: var(--alert); border-color: var(--alert); }
+  .btn-danger:hover { background: var(--alert-soft); border-color: var(--alert); color: var(--alert-ink); }
+
+  /* ─────────────────────────────────────────────
+     Cards
+     ───────────────────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .card-head h2 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+  .card-head .hint { font-size: 12px; color: var(--ink-3); }
+
+  /* ─────────────────────────────────────────────
+     Hero
+     ───────────────────────────────────────────── */
+  .hero { padding: 22px 18px 8px; }
+
+  .hero-top {
+    display: grid;
+    grid-template-columns: minmax(240px, 1.15fr) 1fr 1fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .hero-total { padding-right: 18px; border-right: 1px solid var(--line); }
+
+  .hero-num {
+    margin: 6px 0 0;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(2.2rem, 6.5vw, 3.1rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.035em;
+    color: var(--ink);
+  }
+
+  .hero-sub { margin: 10px 0 0; font-size: 13px; color: var(--ink-2); }
+  .hero-sub b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 700; }
+
+  .tile { display: flex; flex-direction: column; justify-content: flex-start; padding-left: 4px; }
+  .tile .tile-val { margin: 6px 0 0; font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+  .tile .tile-val.num { font-size: 20px; }
+  .tile .tile-meta { margin: 4px 0 0; font-size: 12.5px; color: var(--ink-3); }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .pill.urgent { background: var(--alert-soft); color: var(--alert-ink); }
+  .pill.muted { background: var(--surface-2); color: var(--ink-3); border-color: var(--line); }
+
+  /* ─────────────────────────────────────────────
+     Timeline
+     ───────────────────────────────────────────── */
+  .timeline-block { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
+
+  .timeline-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    margin-bottom: 10px;
+  }
+
+  .timeline-head .peak { font-size: 12px; color: var(--ink-3); }
+
+  .tl {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 74px;
+    border-bottom: 1px solid var(--line-2);
+  }
+
+  .tl-day {
+    position: relative;
+    flex: 1 1 0;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .tl-day::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    transition: background .12s ease;
+    pointer-events: none;
+  }
+
+  .tl-day[data-has="1"] { cursor: pointer; }
+  .tl-day:hover::after { background: var(--surface-2); }
+
+  .tl-bar {
+    width: 100%;
+    background: var(--accent);
+    border-radius: 4px 4px 0 0;
+    min-height: 3px;
+    z-index: 1;
+  }
+
+  .tl-bar.urgent { background: var(--alert); }
+  .tl-empty { width: 100%; height: 2px; background: var(--line); border-radius: 1px; z-index: 1; }
+
+  /* 눈금은 절대 위치로 — 30칸 균등 분할은 좁은 화면에서 글자가 잘린다 */
+  .tl-axis {
+    position: relative;
+    height: 15px;
+    margin-top: 6px;
+    font-size: 10.5px;
+    color: var(--ink-3);
+  }
+
+  .tl-axis span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tl-axis span.today { left: 0; transform: none; color: var(--accent-ink); font-weight: 700; }
+  .tl-axis span.last { transform: translateX(-100%); }
+
+  /* ─────────────────────────────────────────────
+     Main grid
+     ───────────────────────────────────────────── */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .col { display: flex; flex-direction: column; gap: 18px; }
+
+  .table-scroll { overflow-x: auto; }
+
+  table { width: 100%; border-collapse: collapse; min-width: 660px; }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+
+  thead th.sortable { cursor: pointer; user-select: none; }
+  thead th.sortable:hover { color: var(--ink); }
+  thead th .arrow { color: var(--accent); font-size: 10px; }
+  th.r, td.r { text-align: right; }
+
+  tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13.5px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  /* 서비스명·메모만 줄바꿈 허용 */
+  tbody td:first-child { white-space: normal; min-width: 160px; }
+  /* 한글은 단어 단위로 끊는다. 일본어·중국어는 문자 단위 줄바꿈이 정상 */
+  html[lang="ko"] tbody td:first-child { word-break: keep-all; }
+
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--surface-2); }
+  tbody tr.paused { opacity: .48; }
+
+  .svc { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+  .badge {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+
+  .svc-name { font-weight: 650; letter-spacing: -.01em; }
+  .svc-cat { font-size: 11.5px; color: var(--ink-3); }
+  .cell-note { font-size: 11.5px; color: var(--ink-3); }
+  .rowacts { display: flex; gap: 2px; justify-content: flex-end; white-space: nowrap; }
+
+  /* Category bars */
+  .bars { padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 11px; }
+  .bar-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+  .bar-label { font-size: 12.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { height: 14px; background: var(--accent-track); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 3px; }
+  .bar-val { font-size: 12.5px; font-weight: 650; color: var(--ink); white-space: nowrap; }
+
+  /* Upcoming */
+  .up-list { display: flex; flex-direction: column; }
+
+  .up-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .up-item:last-child { border-bottom: 0; }
+  .up-main { flex: 1 1 auto; min-width: 0; }
+  .up-name { font-size: 13.5px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .up-date { font-size: 11.5px; color: var(--ink-3); font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .up-amt { font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+
+  /* Empty */
+  .empty { padding: 46px 22px; text-align: center; }
+  .empty h3 { margin: 0 0 6px; font-size: 16px; letter-spacing: -.02em; }
+  .empty p { margin: 0 auto 18px; max-width: 46ch; font-size: 13.5px; color: var(--ink-3); }
+  .empty .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--ink-3);
+    padding-top: 4px;
+  }
+
+  .foot-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ─────────────────────────────────────────────
+     Dialog
+     ───────────────────────────────────────────── */
+  dialog {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    padding: 0;
+    width: min(560px, calc(100vw - 32px));
+    box-shadow: 0 30px 70px -30px rgba(0, 0, 0, .55);
+  }
+
+  dialog::backdrop { background: rgba(8, 16, 15, .45); backdrop-filter: blur(2px); }
+
+  .dlg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .dlg-head h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+  .dlg-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+
+  .dlg-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 18px 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .chip {
+    padding: 4px 9px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: var(--surface-2);
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--ink-2);
+  }
+
+  .chip:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-grid .full { grid-column: 1 / -1; }
+
+  label.lbl { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+
+  label.lbl input,
+  label.lbl select,
+  label.lbl textarea {
+    padding: 8px 10px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    font-size: 14px;
+    font-weight: 500;
+    width: 100%;
+  }
+
+  label.lbl input[type="number"] { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  label.lbl textarea { resize: vertical; font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+  .err { color: var(--alert); font-size: 12px; min-height: 1em; }
+
+  .amount-row { display: grid; grid-template-columns: 1fr 100px; gap: 8px; align-items: end; }
+
+  .fx-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .fx-in { display: flex; align-items: center; gap: 6px; }
+  .fx-in input { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .fx-in span { font-size: 12px; color: var(--ink-3); flex: none; }
+
+  /* Tooltip */
+  #tip {
+    position: fixed;
+    z-index: 99;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -100%);
+    background: var(--ink);
+    color: var(--bg);
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 12px;
+    line-height: 1.45;
+    max-width: 230px;
+    box-shadow: 0 8px 22px -10px rgba(0, 0, 0, .6);
+    transition: opacity .1s ease;
+  }
+
+  #tip.on { opacity: 1; }
+  #tip .tip-t { font-weight: 700; margin-bottom: 2px; font-family: var(--mono); }
+  #tip .tip-r { display: flex; justify-content: space-between; gap: 12px; }
+  #tip .tip-r span:last-child { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  .sr {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0);
+    white-space: nowrap; border: 0;
+  }
+
+  /* ─────────────────────────────────────────────
+     Responsive
+     ───────────────────────────────────────────── */
+  @media (max-width: 940px) {
+    .grid { grid-template-columns: 1fr; }
+    .hero-top { grid-template-columns: 1fr 1fr; }
+    .hero-total { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--line); padding-bottom: 14px; padding-right: 0; }
+  }
+
+  @media (max-width: 560px) {
+    .wrap { padding: 20px 14px 56px; }
+    .hero-top { grid-template-columns: 1fr; }
+    .tile { border-top: 1px solid var(--line); padding-top: 10px; padding-left: 0; }
+    .form-grid { grid-template-columns: 1fr; }
+    .fx-grid { grid-template-columns: 1fr; }
+    .topbar { align-items: flex-start; }
+    /* 환율 요약까지 넣으면 버튼이 두 줄로 접힌다. 좁은 화면에선 창을 열어 보면 된다 */
+    .fx-sum { display: none; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <p class="eyebrow">SubWatch</p>
+      <h1 data-i18n="app.headline"></h1>
+      <p data-i18n="app.tagline"></p>
+    </div>
+    <div class="controls">
+      <label class="field"><span data-i18n="ctrl.lang"></span>
+        <select id="langSel" data-i18n-aria="ctrl.lang"></select>
+      </label>
+      <label class="field"><span data-i18n="ctrl.base"></span>
+        <select id="baseCur" data-i18n-aria="ctrl.base"></select>
+      </label>
+      <button class="btn" id="fxBtn"><span data-i18n="ctrl.fx"></span> <span class="fx-sum num" id="fxSum"></span></button>
+      <button class="btn btn-primary" id="addBtn" data-i18n="ctrl.add"></button>
+    </div>
+  </header>
+
+  <section class="card hero" aria-label="Summary">
+    <div class="hero-top">
+      <div class="hero-total">
+        <p class="eyebrow" data-i18n="sum.monthly"></p>
+        <p class="hero-num" id="mTotal">—</p>
+        <p class="hero-sub" id="mTotalSub"></p>
+      </div>
+      <div class="tile">
+        <p class="eyebrow" data-i18n="sum.yearly"></p>
+        <p class="tile-val num" id="yTotal">—</p>
+        <p class="tile-meta" id="yTotalSub"></p>
+      </div>
+      <div class="tile">
+        <p class="eyebrow" data-i18n="sum.next"></p>
+        <p class="tile-val" id="nextName">—</p>
+        <p class="tile-meta" id="nextMeta"></p>
+      </div>
+    </div>
+
+    <div class="timeline-block">
+      <div class="timeline-head">
+        <p class="eyebrow" data-i18n="tl.title"></p>
+        <p class="peak" id="tlPeak"></p>
+      </div>
+      <div class="tl" id="tl"></div>
+      <div class="tl-axis" id="tlAxis"></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card" aria-label="Subscriptions">
+        <div class="card-head">
+          <h2 data-i18n="list.title"></h2>
+          <span class="hint" id="listHint"></span>
+        </div>
+        <div class="table-scroll" id="tableWrap"></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card" aria-label="Spending by category">
+        <div class="card-head">
+          <h2 data-i18n="cat.title"></h2>
+          <span class="hint" data-i18n="cat.hint"></span>
+        </div>
+        <div id="catChart"></div>
+      </section>
+
+      <section class="card" aria-label="Upcoming charges">
+        <div class="card-head">
+          <h2 data-i18n="up.title"></h2>
+          <span class="hint" data-i18n="up.hint"></span>
+        </div>
+        <div id="upcoming"></div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span id="storeNote"></span>
+    <span class="foot-acts">
+      <button class="btn btn-sm" id="dataBtn" data-i18n="data.title"></button>
+      <button class="btn btn-sm btn-danger" id="wipeBtn" data-i18n="foot.wipe"></button>
+    </span>
+  </footer>
+</div>
+
+<dialog id="editDlg" aria-labelledby="editTitle">
+  <div class="dlg-head">
+    <h2 id="editTitle"></h2>
+    <button class="btn btn-ghost" type="button" data-close aria-label="Close">✕</button>
+  </div>
+  <div class="dlg-body">
+    <div id="presetWrap">
+      <p class="eyebrow" style="margin-bottom:7px;" data-i18n="dlg.presets"></p>
+      <div class="presets" id="presets"></div>
+      <p class="cell-note" style="margin:7px 0 0;" data-i18n="dlg.presetNote"></p>
+    </div>
+
+    <div class="form-grid">
+      <label class="lbl full"><span data-i18n="f.name"></span>
+        <input id="fName" type="text" maxlength="40" data-i18n-ph="f.namePh" required>
+      </label>
+
+      <div class="amount-row">
+        <label class="lbl"><span data-i18n="f.amount"></span>
+          <input id="fAmount" type="number" min="0" step="0.01" inputmode="decimal" required>
+        </label>
+        <label class="lbl"><span data-i18n="f.currency"></span>
+          <select id="fCur"></select>
+        </label>
+      </div>
+
+      <label class="lbl"><span data-i18n="f.cycle"></span>
+        <select id="fCycle"></select>
+      </label>
+
+      <label class="lbl"><span data-i18n="f.date"></span>
+        <input id="fDate" type="date" required>
+      </label>
+
+      <label class="lbl"><span data-i18n="f.category"></span>
+        <select id="fCat"></select>
+      </label>
+
+      <label class="lbl full"><span data-i18n="f.note"></span>
+        <input id="fNote" type="text" maxlength="60" data-i18n-ph="f.notePh">
+      </label>
+    </div>
+    <p class="err" id="formErr" role="alert"></p>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" type="button" data-close data-i18n="dlg.cancel"></button>
+    <button class="btn btn-primary" type="button" id="saveBtn" data-i18n="dlg.save"></button>
+  </div>
+</dialog>
+
+<dialog id="fxDlg" aria-labelledby="fxTitle">
+  <div class="dlg-head">
+    <h2 id="fxTitle" data-i18n="fx.title"></h2>
+    <button class="btn btn-ghost" type="button" data-close aria-label="Close">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p style="margin:0;font-size:13px;color:var(--ink-2);" data-i18n="fx.desc"></p>
+    <div class="fx-grid" id="fxGrid"></div>
+    <p class="err" id="fxErr" role="alert"></p>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" type="button" data-close data-i18n="dlg.cancel"></button>
+    <button class="btn btn-primary" type="button" id="fxSave" data-i18n="fx.apply"></button>
+  </div>
+</dialog>
+
+<dialog id="dataDlg" aria-labelledby="dataTitle">
+  <div class="dlg-head">
+    <h2 id="dataTitle" data-i18n="data.title"></h2>
+    <button class="btn btn-ghost" type="button" data-close aria-label="Close">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p style="margin:0;font-size:13px;color:var(--ink-2);" data-i18n="data.desc"></p>
+    <label class="lbl"><span data-i18n="data.label"></span>
+      <textarea id="dataText" rows="10" spellcheck="false"></textarea>
+    </label>
+    <p class="err" id="dataErr" role="alert"></p>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn" type="button" id="copyBtn" data-i18n="data.copy"></button>
+    <button class="btn" type="button" id="fileBtn" data-i18n="data.file"></button>
+    <button class="btn btn-primary" type="button" id="importBtn" data-i18n="data.import"></button>
+  </div>
+</dialog>
+
+<div id="tip" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ═══════════════════════════════════════════
+     상수
+     ═══════════════════════════════════════════ */
+  const LS_KEY = "subwatch.v2";
+  const DAY = 86400000;
+
+  const LANGS = ["en", "ko", "ja", "zh"];
+  const LANG_NAME = { en: "English", ko: "한국어", ja: "日本語", zh: "中文" };
+  const LOCALE = { en: "en-US", ko: "ko-KR", ja: "ja-JP", zh: "zh-CN" };
+
+  const CAT_KEYS = ["entertainment", "music", "productivity", "cloud", "shopping",
+                    "news", "games", "health", "telecom", "other"];
+
+  const CYCLES = ["weekly", "monthly", "quarterly", "yearly"];
+  const CYCLE_TO_MONTHLY = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
+
+  // per = 환율을 입력·표시할 때 쓰는 단위. 엔은 100엔, 원은 1000원 단위가 읽기 좋다.
+  const CURRENCIES = {
+    KRW: { sym: "₩", dec: 0, per: 1000 },
+    USD: { sym: "$", dec: 2, per: 1 },
+    JPY: { sym: "¥", dec: 0, per: 100 },
+    CNY: { sym: "元", dec: 2, per: 1 }
+  };
+  const CUR_CODES = ["KRW", "USD", "JPY", "CNY"];
+
+  // 내부 환산 축은 항상 원화. 값은 "per 단위당 원화".
+  const DEFAULT_RATES = { USD: 1380, JPY: 920, CNY: 190 };
+  const DEFAULT_BASE = { ko: "KRW", en: "USD", ja: "JPY", zh: "CNY" };
+
+  /* ═══════════════════════════════════════════
+     번역
+     ═══════════════════════════════════════════ */
+  const I18N = {
+    en: {
+      "doc.title": "SubWatch — See where your subscriptions go",
+      "app.headline": "Where your money quietly goes",
+      "app.tagline": "Everything stays in this browser. Nothing is sent to a server.",
+      "ctrl.lang": "Language", "ctrl.base": "Currency", "ctrl.fx": "Rates", "ctrl.add": "+ Add",
+      "sum.monthly": "Monthly total", "sum.yearly": "Per year", "sum.next": "Next charge",
+      "sum.empty": "Add a subscription to see the total.",
+      "sum.detail": "{n} active{paused} · {avg} per day",
+      "sum.paused": " · {n} paused",
+      "sum.yearHint": "If nothing changes for a year",
+      "sum.restOfMonth": "{amount} left this month",
+      "sum.noNext": "Nothing scheduled",
+      "sum.nextMeta": "{date} · {amount}",
+      "tl.title": "Next 30 days · when money leaves",
+      "tl.none": "No charges in this period",
+      "tl.sum": "{total} over 30 days · peak {max}",
+      "tl.noPay": "No charge",
+      "list.title": "Subscriptions", "list.count": "{n} tracked",
+      "cat.title": "Monthly spend by category", "cat.hint": "per month",
+      "cat.none": "No active subscriptions.",
+      "cat.share": "Share", "cat.count": "Count", "cat.monthly": "Per month",
+      "up.title": "Upcoming", "up.hint": "next 60 days",
+      "up.none": "Nothing due in the next 60 days.",
+      "up.more": "and {n} more",
+      "th.service": "Service", "th.cycle": "Cycle", "th.amount": "Charged",
+      "th.monthly": "Per month", "th.next": "Next", "th.share": "Share", "th.actions": "Actions",
+      "act.edit": "Edit", "act.pause": "Pause", "act.resume": "Resume",
+      "act.delete": "Delete", "act.confirm": "Sure?",
+      "badge.paused": "Paused",
+      "empty.title": "Nothing tracked yet",
+      "empty.body": "Start with whatever renews automatically — streaming, cloud storage, AI tools. Most people have two or three more than they remember.",
+      "empty.sample": "Load sample data",
+      "foot.stored": "Saved in this browser only. Private windows and other devices won't see it.",
+      "foot.blocked": "This browser is blocking storage. Copy the backup JSON to keep your data.",
+      "foot.wipe": "Delete all", "foot.wipeConfirm": "Delete everything?",
+      "dlg.add": "Add subscription", "dlg.edit": "Edit subscription",
+      "dlg.presets": "Common services · tap to fill",
+      "dlg.presetNote": "Prices are rough defaults. Replace them with what you actually pay.",
+      "dlg.cancel": "Cancel", "dlg.save": "Save",
+      "f.name": "Service name", "f.namePh": "e.g. Netflix",
+      "f.amount": "Amount charged", "f.currency": "Currency", "f.cycle": "Billing cycle",
+      "f.date": "First (or latest) charge", "f.category": "Category",
+      "f.note": "Note (optional)", "f.notePh": "e.g. shared with family, cancel in March",
+      "err.name": "Enter a service name.",
+      "err.amount": "Amount must be greater than zero.",
+      "err.date": "Pick a billing date.",
+      "fx.title": "Exchange rates",
+      "fx.desc": "This tool never goes online, so rates are entered by hand. Card issuers add 1–3% on foreign charges — round up if you want the figure to match your statement.",
+      "fx.apply": "Apply", "fx.err": "Every rate must be a number greater than zero.",
+      "data.title": "Backup", "data.label": "Data (JSON)",
+      "data.desc": "This is all of your data. Copy it somewhere safe and you can restore it on another device or browser.",
+      "data.copy": "Copy", "data.copied": "Copied", "data.file": "Save file", "data.import": "Restore from this",
+      "data.errJson": "That isn't valid JSON. Make sure you pasted the whole backup.",
+      "data.errItems": "No subscription list found in that data.",
+      "data.errCopy": "Copying is blocked here. Select the text and copy it manually.",
+      "data.errFile": "Saving files is blocked here. Copy the text instead.",
+      "cycle.weekly": "Weekly", "cycle.monthly": "Monthly",
+      "cycle.quarterly": "Every 3 months", "cycle.yearly": "Yearly",
+      "cat.entertainment": "Streaming", "cat.music": "Music", "cat.productivity": "Work & AI",
+      "cat.cloud": "Cloud storage", "cat.shopping": "Shopping", "cat.news": "News & books",
+      "cat.games": "Games", "cat.health": "Health", "cat.telecom": "Phone & internet", "cat.other": "Other",
+      "dday.today": "Today", "dday.n": "{n}d",
+      "cur.KRW": "Won (KRW)", "cur.USD": "Dollar (USD)", "cur.JPY": "Yen (JPY)", "cur.CNY": "Yuan (CNY)"
+    },
+
+    ko: {
+      "doc.title": "SubWatch — 매달 새는 구독료 한눈에",
+      "app.headline": "매달 조용히 빠져나가는 돈",
+      "app.tagline": "데이터는 이 브라우저에만 저장됩니다. 서버로 전송되지 않습니다.",
+      "ctrl.lang": "언어", "ctrl.base": "기준 통화", "ctrl.fx": "환율", "ctrl.add": "+ 구독 추가",
+      "sum.monthly": "월 고정 지출", "sum.yearly": "연간 환산", "sum.next": "다음 결제",
+      "sum.empty": "구독을 추가하면 계산됩니다.",
+      "sum.detail": "활성 구독 {n}개{paused} · 하루 평균 {avg}",
+      "sum.paused": " · 일시정지 {n}개",
+      "sum.yearHint": "지금 이대로 1년 유지할 경우",
+      "sum.restOfMonth": "이번 달 남은 결제 {amount}",
+      "sum.noNext": "예정된 결제가 없습니다",
+      "sum.nextMeta": "{date} · {amount} 결제 예정",
+      "tl.title": "앞으로 30일 · 돈이 빠져나가는 날",
+      "tl.none": "이 기간에 예정된 결제가 없습니다",
+      "tl.sum": "30일 합계 {total} · 최대 {max}",
+      "tl.noPay": "결제 없음",
+      "list.title": "구독 목록", "list.count": "{n}개 등록됨",
+      "cat.title": "카테고리별 월 지출", "cat.hint": "월 환산",
+      "cat.none": "활성 구독이 없습니다.",
+      "cat.share": "전체 비중", "cat.count": "구독 수", "cat.monthly": "월 환산",
+      "up.title": "다가오는 결제", "up.hint": "60일 이내",
+      "up.none": "60일 이내 예정된 결제가 없습니다.",
+      "up.more": "외 {n}건 더 있습니다",
+      "th.service": "서비스", "th.cycle": "주기", "th.amount": "결제액",
+      "th.monthly": "월 환산", "th.next": "다음 결제", "th.share": "비중", "th.actions": "작업",
+      "act.edit": "수정", "act.pause": "정지", "act.resume": "재개",
+      "act.delete": "삭제", "act.confirm": "정말?",
+      "badge.paused": "일시정지",
+      "empty.title": "아직 등록된 구독이 없습니다",
+      "empty.body": "넷플릭스, 유튜브, 쿠팡 와우처럼 매달 자동으로 빠져나가는 것부터 넣어보세요. 대부분 본인이 기억하는 것보다 2~3개 더 있습니다.",
+      "empty.sample": "샘플 데이터로 둘러보기",
+      "foot.stored": "이 브라우저에 자동 저장됩니다. 시크릿 모드나 다른 기기에서는 보이지 않습니다.",
+      "foot.blocked": "이 환경에서는 자동 저장이 막혀 있습니다. 백업 JSON을 복사해 보관하세요.",
+      "foot.wipe": "전체 삭제", "foot.wipeConfirm": "정말 전부 삭제할까요?",
+      "dlg.add": "구독 추가", "dlg.edit": "구독 수정",
+      "dlg.presets": "자주 쓰는 서비스 · 눌러서 채우기",
+      "dlg.presetNote": "금액은 참고용 기본값입니다. 실제 결제 금액으로 고쳐주세요.",
+      "dlg.cancel": "취소", "dlg.save": "저장",
+      "f.name": "서비스 이름", "f.namePh": "예: 넷플릭스",
+      "f.amount": "결제 금액", "f.currency": "통화", "f.cycle": "결제 주기",
+      "f.date": "첫 결제일 (또는 최근 결제일)", "f.category": "카테고리",
+      "f.note": "메모 (선택)", "f.notePh": "예: 4인 가족 공유, 2월에 해지 검토",
+      "err.name": "서비스 이름을 입력해 주세요.",
+      "err.amount": "결제 금액을 0보다 크게 입력해 주세요.",
+      "err.date": "결제일을 선택해 주세요.",
+      "fx.title": "환율 설정",
+      "fx.desc": "이 도구는 인터넷에 연결하지 않기 때문에 환율을 직접 입력합니다. 해외 결제는 카드사 수수료가 1~3% 붙으니, 실제 청구액에 맞추고 싶다면 그만큼 올려 잡으세요.",
+      "fx.apply": "적용", "fx.err": "환율은 모두 0보다 큰 숫자여야 합니다.",
+      "data.title": "백업 · 복원", "data.label": "데이터 (JSON)",
+      "data.desc": "아래 내용이 현재 데이터 전부입니다. 복사해서 보관해두면 다른 기기·브라우저에서 그대로 되살릴 수 있습니다.",
+      "data.copy": "복사", "data.copied": "복사됨", "data.file": "파일로 저장", "data.import": "위 내용으로 복원",
+      "data.errJson": "JSON 형식이 올바르지 않습니다. 백업본 전체를 붙여넣었는지 확인해 주세요.",
+      "data.errItems": "구독 목록을 찾을 수 없습니다.",
+      "data.errCopy": "복사가 막혀 있습니다. 직접 선택해서 복사해 주세요.",
+      "data.errFile": "이 환경에서는 파일 저장이 막혀 있습니다. 위 내용을 복사해 보관해 주세요.",
+      "cycle.weekly": "주 1회", "cycle.monthly": "월 1회",
+      "cycle.quarterly": "3개월", "cycle.yearly": "연 1회",
+      "cat.entertainment": "엔터테인먼트", "cat.music": "음악", "cat.productivity": "생산성·AI",
+      "cat.cloud": "클라우드·저장", "cat.shopping": "쇼핑·멤버십", "cat.news": "뉴스·콘텐츠",
+      "cat.games": "게임", "cat.health": "건강·운동", "cat.telecom": "통신", "cat.other": "기타",
+      "dday.today": "오늘", "dday.n": "D-{n}",
+      "cur.KRW": "원 (KRW)", "cur.USD": "달러 (USD)", "cur.JPY": "엔 (JPY)", "cur.CNY": "위안 (CNY)"
+    },
+
+    ja: {
+      "doc.title": "SubWatch — サブスク代を一目で",
+      "app.headline": "毎月静かに出ていくお金",
+      "app.tagline": "データはこのブラウザだけに保存されます。サーバーには送信しません。",
+      "ctrl.lang": "言語", "ctrl.base": "基準通貨", "ctrl.fx": "為替", "ctrl.add": "+ 追加",
+      "sum.monthly": "月あたりの固定費", "sum.yearly": "年間換算", "sum.next": "次の支払い",
+      "sum.empty": "サブスクを追加すると計算されます。",
+      "sum.detail": "有効 {n}件{paused} · 1日あたり {avg}",
+      "sum.paused": " · 停止中 {n}件",
+      "sum.yearHint": "このまま1年続けた場合",
+      "sum.restOfMonth": "今月の残り {amount}",
+      "sum.noNext": "予定された支払いはありません",
+      "sum.nextMeta": "{date} · {amount} 引き落とし予定",
+      "tl.title": "今後30日 · お金が出ていく日",
+      "tl.none": "この期間に支払い予定はありません",
+      "tl.sum": "30日合計 {total} · 最大 {max}",
+      "tl.noPay": "支払いなし",
+      "list.title": "サブスク一覧", "list.count": "{n}件登録",
+      "cat.title": "カテゴリ別の月額", "cat.hint": "月換算",
+      "cat.none": "有効なサブスクがありません。",
+      "cat.share": "全体に占める割合", "cat.count": "件数", "cat.monthly": "月換算",
+      "up.title": "近日の支払い", "up.hint": "60日以内",
+      "up.none": "60日以内に支払い予定はありません。",
+      "up.more": "ほか{n}件",
+      "th.service": "サービス", "th.cycle": "周期", "th.amount": "請求額",
+      "th.monthly": "月換算", "th.next": "次回", "th.share": "割合", "th.actions": "操作",
+      "act.edit": "編集", "act.pause": "停止", "act.resume": "再開",
+      "act.delete": "削除", "act.confirm": "本当に?",
+      "badge.paused": "停止中",
+      "empty.title": "まだ登録がありません",
+      "empty.body": "毎月自動で引き落とされるものから入れてみてください。動画配信、クラウド、AIツールなど。たいてい記憶より2〜3件多いはずです。",
+      "empty.sample": "サンプルデータを見る",
+      "foot.stored": "このブラウザにのみ保存されます。プライベートウィンドウや別の端末では表示されません。",
+      "foot.blocked": "この環境では保存がブロックされています。バックアップJSONを控えてください。",
+      "foot.wipe": "すべて削除", "foot.wipeConfirm": "本当にすべて削除しますか?",
+      "dlg.add": "サブスクを追加", "dlg.edit": "サブスクを編集",
+      "dlg.presets": "よく使うサービス · 押して入力",
+      "dlg.presetNote": "金額は目安の初期値です。実際の請求額に直してください。",
+      "dlg.cancel": "キャンセル", "dlg.save": "保存",
+      "f.name": "サービス名", "f.namePh": "例: Netflix",
+      "f.amount": "請求額", "f.currency": "通貨", "f.cycle": "支払い周期",
+      "f.date": "初回(または直近)の支払日", "f.category": "カテゴリ",
+      "f.note": "メモ (任意)", "f.notePh": "例: 家族と共有、3月に解約検討",
+      "err.name": "サービス名を入力してください。",
+      "err.amount": "金額は0より大きい値にしてください。",
+      "err.date": "支払日を選んでください。",
+      "fx.title": "為替レート",
+      "fx.desc": "このツールはインターネットに接続しないため、レートは手入力です。海外決済にはカード会社の手数料が1〜3%かかるので、明細に合わせたい場合はその分を上乗せしてください。",
+      "fx.apply": "適用", "fx.err": "レートはすべて0より大きい数値である必要があります。",
+      "data.title": "バックアップ", "data.label": "データ (JSON)",
+      "data.desc": "これが現在のデータすべてです。コピーして保管しておけば、別の端末やブラウザで復元できます。",
+      "data.copy": "コピー", "data.copied": "コピーしました", "data.file": "ファイルに保存", "data.import": "この内容で復元",
+      "data.errJson": "JSONの形式が正しくありません。バックアップ全体を貼り付けたか確認してください。",
+      "data.errItems": "サブスク一覧が見つかりません。",
+      "data.errCopy": "コピーがブロックされています。手動で選択してコピーしてください。",
+      "data.errFile": "この環境ではファイル保存がブロックされています。テキストをコピーしてください。",
+      "cycle.weekly": "毎週", "cycle.monthly": "毎月",
+      "cycle.quarterly": "3か月ごと", "cycle.yearly": "毎年",
+      "cat.entertainment": "動画配信", "cat.music": "音楽", "cat.productivity": "仕事·AI",
+      "cat.cloud": "クラウド", "cat.shopping": "ショッピング", "cat.news": "ニュース·書籍",
+      "cat.games": "ゲーム", "cat.health": "健康·運動", "cat.telecom": "通信", "cat.other": "その他",
+      "dday.today": "今日", "dday.n": "あと{n}日",
+      "cur.KRW": "ウォン (KRW)", "cur.USD": "ドル (USD)", "cur.JPY": "円 (JPY)", "cur.CNY": "元 (CNY)"
+    },
+
+    zh: {
+      "doc.title": "SubWatch — 一眼看清订阅开支",
+      "app.headline": "每月悄悄流走的钱",
+      "app.tagline": "数据只保存在此浏览器中，不会上传到服务器。",
+      "ctrl.lang": "语言", "ctrl.base": "基准货币", "ctrl.fx": "汇率", "ctrl.add": "+ 添加",
+      "sum.monthly": "每月固定支出", "sum.yearly": "折合每年", "sum.next": "下次扣款",
+      "sum.empty": "添加订阅后即可计算。",
+      "sum.detail": "有效 {n} 项{paused} · 日均 {avg}",
+      "sum.paused": " · 已暂停 {n} 项",
+      "sum.yearHint": "按当前状态维持一年",
+      "sum.restOfMonth": "本月还需支付 {amount}",
+      "sum.noNext": "暂无扣款安排",
+      "sum.nextMeta": "{date} · 预计扣款 {amount}",
+      "tl.title": "未来30天 · 钱在哪天流走",
+      "tl.none": "此期间没有扣款安排",
+      "tl.sum": "30天合计 {total} · 单日最高 {max}",
+      "tl.noPay": "无扣款",
+      "list.title": "订阅列表", "list.count": "已记录 {n} 项",
+      "cat.title": "各类别月支出", "cat.hint": "折合每月",
+      "cat.none": "没有有效订阅。",
+      "cat.share": "占比", "cat.count": "数量", "cat.monthly": "折合每月",
+      "up.title": "即将扣款", "up.hint": "60天内",
+      "up.none": "60天内没有扣款安排。",
+      "up.more": "另有 {n} 项",
+      "th.service": "服务", "th.cycle": "周期", "th.amount": "扣款额",
+      "th.monthly": "折合每月", "th.next": "下次", "th.share": "占比", "th.actions": "操作",
+      "act.edit": "编辑", "act.pause": "暂停", "act.resume": "恢复",
+      "act.delete": "删除", "act.confirm": "确定?",
+      "badge.paused": "已暂停",
+      "empty.title": "还没有记录任何订阅",
+      "empty.body": "先从每月自动扣款的开始添加吧 — 视频、云存储、AI 工具。大多数人实际拥有的比记得的多两三个。",
+      "empty.sample": "载入示例数据",
+      "foot.stored": "仅保存在此浏览器中。无痕窗口和其他设备看不到。",
+      "foot.blocked": "此环境禁止本地保存。请复制备份 JSON 自行保管。",
+      "foot.wipe": "全部删除", "foot.wipeConfirm": "确定要全部删除吗?",
+      "dlg.add": "添加订阅", "dlg.edit": "编辑订阅",
+      "dlg.presets": "常用服务 · 点击填入",
+      "dlg.presetNote": "金额为参考默认值，请改成你实际支付的金额。",
+      "dlg.cancel": "取消", "dlg.save": "保存",
+      "f.name": "服务名称", "f.namePh": "例如：爱奇艺",
+      "f.amount": "扣款金额", "f.currency": "货币", "f.cycle": "扣款周期",
+      "f.date": "首次(或最近)扣款日", "f.category": "类别",
+      "f.note": "备注 (可选)", "f.notePh": "例如：家庭共享、三月考虑取消",
+      "err.name": "请输入服务名称。",
+      "err.amount": "金额必须大于零。",
+      "err.date": "请选择扣款日。",
+      "fx.title": "汇率设置",
+      "fx.desc": "本工具不联网，因此汇率需手动输入。境外扣款会有 1~3% 的银行手续费，若想与账单一致可适当上调。",
+      "fx.apply": "应用", "fx.err": "所有汇率都必须是大于零的数字。",
+      "data.title": "备份与恢复", "data.label": "数据 (JSON)",
+      "data.desc": "以下是你的全部数据。复制保存后，可在其他设备或浏览器中恢复。",
+      "data.copy": "复制", "data.copied": "已复制", "data.file": "保存文件", "data.import": "用以上内容恢复",
+      "data.errJson": "JSON 格式不正确。请确认粘贴了完整的备份内容。",
+      "data.errItems": "未找到订阅列表。",
+      "data.errCopy": "复制被阻止。请手动选择并复制。",
+      "data.errFile": "此环境禁止保存文件。请改为复制文本。",
+      "cycle.weekly": "每周", "cycle.monthly": "每月",
+      "cycle.quarterly": "每3个月", "cycle.yearly": "每年",
+      "cat.entertainment": "影视", "cat.music": "音乐", "cat.productivity": "效率·AI",
+      "cat.cloud": "云存储", "cat.shopping": "购物会员", "cat.news": "资讯·阅读",
+      "cat.games": "游戏", "cat.health": "健康·健身", "cat.telecom": "通信", "cat.other": "其他",
+      "dday.today": "今天", "dday.n": "{n}天后",
+      "cur.KRW": "韩元 (KRW)", "cur.USD": "美元 (USD)", "cur.JPY": "日元 (JPY)", "cur.CNY": "人民币 (CNY)"
+    }
+  };
+
+  // 번역을 추가하다 키를 빠뜨려도 화면에 키 이름이 그대로 노출되지 않도록,
+  // 빠진 키는 영어 문구로 채운다.
+  LANGS.forEach(function (l) {
+    Object.keys(I18N.en).forEach(function (k) {
+      if (I18N[l][k] === undefined) I18N[l][k] = I18N.en[k];
+    });
+  });
+
+  /* ═══════════════════════════════════════════
+     언어별 프리셋 · 샘플
+     ═══════════════════════════════════════════ */
+  const PRESETS = {
+    en: [
+      { n: "Netflix", a: 15.49, c: "USD", k: "entertainment" },
+      { n: "YouTube Premium", a: 13.99, c: "USD", k: "entertainment" },
+      { n: "Disney+", a: 9.99, c: "USD", k: "entertainment" },
+      { n: "Hulu", a: 9.99, c: "USD", k: "entertainment" },
+      { n: "Max", a: 9.99, c: "USD", k: "entertainment" },
+      { n: "Spotify", a: 11.99, c: "USD", k: "music" },
+      { n: "Apple Music", a: 10.99, c: "USD", k: "music" },
+      { n: "Amazon Prime", a: 14.99, c: "USD", k: "shopping" },
+      { n: "ChatGPT Plus", a: 20, c: "USD", k: "productivity" },
+      { n: "Claude Pro", a: 20, c: "USD", k: "productivity" },
+      { n: "Notion", a: 10, c: "USD", k: "productivity" },
+      { n: "Adobe CC", a: 22.99, c: "USD", k: "productivity" },
+      { n: "Microsoft 365", a: 9.99, c: "USD", k: "productivity" },
+      { n: "iCloud+ 200GB", a: 2.99, c: "USD", k: "cloud" },
+      { n: "Google One", a: 2.99, c: "USD", k: "cloud" },
+      { n: "Dropbox", a: 11.99, c: "USD", k: "cloud" },
+      { n: "Audible", a: 14.95, c: "USD", k: "news" },
+      { n: "Xbox Game Pass", a: 16.99, c: "USD", k: "games" },
+      { n: "Gym", a: 40, c: "USD", k: "health" }
+    ],
+    ko: [
+      { n: "넷플릭스", a: 13500, c: "KRW", k: "entertainment" },
+      { n: "유튜브 프리미엄", a: 14900, c: "KRW", k: "entertainment" },
+      { n: "티빙", a: 13500, c: "KRW", k: "entertainment" },
+      { n: "웨이브", a: 13900, c: "KRW", k: "entertainment" },
+      { n: "디즈니+", a: 9900, c: "KRW", k: "entertainment" },
+      { n: "스포티파이", a: 10900, c: "KRW", k: "music" },
+      { n: "멜론", a: 10900, c: "KRW", k: "music" },
+      { n: "쿠팡 와우", a: 7890, c: "KRW", k: "shopping" },
+      { n: "네이버플러스", a: 4900, c: "KRW", k: "shopping" },
+      { n: "ChatGPT Plus", a: 20, c: "USD", k: "productivity" },
+      { n: "Claude Pro", a: 20, c: "USD", k: "productivity" },
+      { n: "노션", a: 10, c: "USD", k: "productivity" },
+      { n: "어도비 CC", a: 24000, c: "KRW", k: "productivity" },
+      { n: "MS 365", a: 8900, c: "KRW", k: "productivity" },
+      { n: "iCloud+ 200GB", a: 3300, c: "KRW", k: "cloud" },
+      { n: "구글 One", a: 2400, c: "KRW", k: "cloud" },
+      { n: "밀리의 서재", a: 9900, c: "KRW", k: "news" },
+      { n: "애플 뮤직", a: 8900, c: "KRW", k: "music" },
+      { n: "헬스장", a: 55000, c: "KRW", k: "health" }
+    ],
+    ja: [
+      { n: "Netflix", a: 1590, c: "JPY", k: "entertainment" },
+      { n: "YouTube Premium", a: 1280, c: "JPY", k: "entertainment" },
+      { n: "Disney+", a: 990, c: "JPY", k: "entertainment" },
+      { n: "U-NEXT", a: 2189, c: "JPY", k: "entertainment" },
+      { n: "dアニメストア", a: 550, c: "JPY", k: "entertainment" },
+      { n: "Spotify", a: 1080, c: "JPY", k: "music" },
+      { n: "Apple Music", a: 1080, c: "JPY", k: "music" },
+      { n: "Amazonプライム", a: 600, c: "JPY", k: "shopping" },
+      { n: "ChatGPT Plus", a: 20, c: "USD", k: "productivity" },
+      { n: "Claude Pro", a: 20, c: "USD", k: "productivity" },
+      { n: "Notion", a: 10, c: "USD", k: "productivity" },
+      { n: "Adobe CC", a: 3280, c: "JPY", k: "productivity" },
+      { n: "Microsoft 365", a: 1490, c: "JPY", k: "productivity" },
+      { n: "iCloud+ 200GB", a: 400, c: "JPY", k: "cloud" },
+      { n: "Google One", a: 290, c: "JPY", k: "cloud" },
+      { n: "Kindle Unlimited", a: 980, c: "JPY", k: "news" },
+      { n: "ジム", a: 8000, c: "JPY", k: "health" }
+    ],
+    zh: [
+      { n: "爱奇艺", a: 25, c: "CNY", k: "entertainment" },
+      { n: "腾讯视频", a: 25, c: "CNY", k: "entertainment" },
+      { n: "优酷", a: 25, c: "CNY", k: "entertainment" },
+      { n: "哔哩哔哩大会员", a: 25, c: "CNY", k: "entertainment" },
+      { n: "网易云音乐", a: 15, c: "CNY", k: "music" },
+      { n: "QQ音乐", a: 18, c: "CNY", k: "music" },
+      { n: "百度网盘", a: 30, c: "CNY", k: "cloud" },
+      { n: "iCloud+ 200GB", a: 21, c: "CNY", k: "cloud" },
+      { n: "京东PLUS", a: 24, c: "CNY", k: "shopping" },
+      { n: "ChatGPT Plus", a: 20, c: "USD", k: "productivity" },
+      { n: "Claude Pro", a: 20, c: "USD", k: "productivity" },
+      { n: "Notion", a: 10, c: "USD", k: "productivity" },
+      { n: "Adobe CC", a: 268, c: "CNY", k: "productivity" },
+      { n: "Microsoft 365", a: 33, c: "CNY", k: "productivity" },
+      { n: "微信读书", a: 19, c: "CNY", k: "news" },
+      { n: "健身房", a: 300, c: "CNY", k: "health" }
+    ]
+  };
+
+  // 샘플 = 해당 언어 프리셋의 앞쪽 8개(월 1회) + 연 1회 1개 + 3개월 1개
+  const SAMPLE_DAYS = [5, 22, 15, 8, 27, 3, 11, 19];
+  const SAMPLE_EXTRA = {
+    en: [
+      { n: "Adobe CC", a: 263.88, c: "USD", k: "productivity", cycle: "yearly", day: 2, ago: 7 },
+      { n: "Gym", a: 120, c: "USD", k: "health", cycle: "quarterly", day: 18, ago: 2 }
+    ],
+    ko: [
+      { n: "어도비 포토그래피", a: 132000, c: "KRW", k: "productivity", cycle: "yearly", day: 2, ago: 7 },
+      { n: "헬스장", a: 165000, c: "KRW", k: "health", cycle: "quarterly", day: 18, ago: 2 }
+    ],
+    ja: [
+      { n: "Adobe CC", a: 39336, c: "JPY", k: "productivity", cycle: "yearly", day: 2, ago: 7 },
+      { n: "ジム", a: 24000, c: "JPY", k: "health", cycle: "quarterly", day: 18, ago: 2 }
+    ],
+    zh: [
+      { n: "Adobe CC", a: 3216, c: "CNY", k: "productivity", cycle: "yearly", day: 2, ago: 7 },
+      { n: "健身房", a: 900, c: "CNY", k: "health", cycle: "quarterly", day: 18, ago: 2 }
+    ]
+  };
+
+  // 구버전(한국어 전용) 데이터에서 카테고리 문자열을 키로 옮긴다
+  const LEGACY_CAT = {
+    "엔터테인먼트": "entertainment", "음악": "music", "생산성·AI": "productivity",
+    "클라우드·저장": "cloud", "쇼핑·멤버십": "shopping", "뉴스·콘텐츠": "news",
+    "게임": "games", "건강·운동": "health", "통신": "telecom", "기타": "other"
+  };
+
+  /* ═══════════════════════════════════════════
+     상태
+     ═══════════════════════════════════════════ */
+  // baseTouched: 사용자가 기준 통화를 직접 고른 적이 있는가.
+  // 고른 적이 없으면 언어를 바꿀 때 그 언어의 기본 통화를 따라간다.
+  let state = { lang: "en", items: [], base: "USD", baseTouched: false, rates: Object.assign({}, DEFAULT_RATES) };
+  let sort = { key: "monthly", dir: "desc" };
+  let editingId = null;
+  let storageOK = true;
+
+  function t(key, vars) {
+    let s = I18N[state.lang][key];
+    if (s === undefined) s = I18N.en[key] !== undefined ? I18N.en[key] : key;
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        s = s.split("{" + k + "}").join(vars[k]);
+      });
+    }
+    return s;
+  }
+
+  function locale() { return LOCALE[state.lang]; }
+
+  function detectLang() {
+    const list = navigator.languages && navigator.languages.length
+      ? navigator.languages : [navigator.language || "en"];
+    for (let i = 0; i < list.length; i++) {
+      const code = String(list[i]).toLowerCase().split("-")[0];
+      if (LANGS.indexOf(code) >= 0) return code;
+    }
+    return "en";
+  }
+
+  /* ═══════════════════════════════════════════
+     저장소
+     ═══════════════════════════════════════════ */
+  function load() {
+    let raw = null;
+    try {
+      raw = localStorage.getItem(LS_KEY) || localStorage.getItem("subwatch.v1");
+    } catch (e) {
+      storageOK = false;
+    }
+
+    state.lang = detectLang();
+    state.base = DEFAULT_BASE[state.lang];
+
+    if (!raw) return;
+    try {
+      const p = JSON.parse(raw);
+      if (p && Array.isArray(p.items)) {
+        state.items = p.items.filter(isValidItem).map(normalize);
+        applyMeta(p);
+      }
+    } catch (e) { /* 손상된 저장본은 무시하고 빈 상태로 시작 */ }
+  }
+
+  function applyMeta(p) {
+    if (LANGS.indexOf(p.lang) >= 0) state.lang = p.lang;
+    if (CUR_CODES.indexOf(p.base) >= 0) state.base = p.base;
+    state.baseTouched = p.baseTouched === true;
+    if (Number.isFinite(p.rate) && p.rate > 0) state.rates.USD = p.rate;
+    if (p.rates && typeof p.rates === "object") {
+      Object.keys(DEFAULT_RATES).forEach(function (k) {
+        const v = Number(p.rates[k]);
+        if (Number.isFinite(v) && v > 0) state.rates[k] = v;
+      });
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+    } catch (e) {
+      storageOK = false;
+      renderFoot();
+    }
+  }
+
+  function isValidItem(o) {
+    return o && typeof o.name === "string" && Number.isFinite(Number(o.amount))
+      && typeof o.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.startDate);
+  }
+
+  function normalize(o) {
+    let cat = o.category;
+    if (CAT_KEYS.indexOf(cat) < 0) cat = LEGACY_CAT[cat] || "other";
+    return {
+      id: o.id || uid(),
+      name: String(o.name).slice(0, 60),
+      amount: Math.max(0, Number(o.amount)),
+      currency: CUR_CODES.indexOf(o.currency) >= 0 ? o.currency : "USD",
+      cycle: CYCLES.indexOf(o.cycle) >= 0 ? o.cycle : "monthly",
+      startDate: o.startDate,
+      category: cat,
+      active: o.active !== false,
+      note: typeof o.note === "string" ? o.note.slice(0, 80) : ""
+    };
+  }
+
+  function uid() {
+    return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  /* ═══════════════════════════════════════════
+     날짜
+     ═══════════════════════════════════════════ */
+  function today() {
+    const n = new Date();
+    return new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  }
+
+  function parseDate(s) {
+    const p = s.split("-").map(Number);
+    return new Date(p[0], p[1] - 1, p[2]);
+  }
+
+  function toISO(d) {
+    return d.getFullYear() + "-" +
+      String(d.getMonth() + 1).padStart(2, "0") + "-" +
+      String(d.getDate()).padStart(2, "0");
+  }
+
+  function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+
+  function addMonthsClamped(base, k, anchorDay) {
+    const y = base.getFullYear();
+    const m = base.getMonth() + k;
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    return new Date(y, m, Math.min(anchorDay, lastDay));
+  }
+
+  function daysBetween(a, b) { return Math.round((b - a) / DAY); }
+
+  function fmtDateLong(d) {
+    try {
+      return new Intl.DateTimeFormat(locale(), { month: "long", day: "numeric" }).format(d);
+    } catch (e) {
+      return toISO(d);
+    }
+  }
+
+  function fmtDateShort(d) {
+    try {
+      return new Intl.DateTimeFormat(locale(), { month: "numeric", day: "numeric" }).format(d);
+    } catch (e) {
+      return (d.getMonth() + 1) + "/" + d.getDate();
+    }
+  }
+
+  function dday(n) {
+    return n === 0 ? t("dday.today") : t("dday.n", { n: n });
+  }
+
+  // 첫 결제일에 주기를 반복해 더해, from 이후 처음 도달하는 날
+  function nextBilling(sub, from) {
+    const start = parseDate(sub.startDate);
+    if (start >= from) return start;
+
+    if (sub.cycle === "weekly") {
+      const k = Math.ceil(daysBetween(start, from) / 7);
+      let d = addDays(start, k * 7);
+      if (d < from) d = addDays(d, 7);
+      return d;
+    }
+
+    const step = sub.cycle === "yearly" ? 12 : sub.cycle === "quarterly" ? 3 : 1;
+    const anchor = start.getDate();
+    const months = (from.getFullYear() - start.getFullYear()) * 12 + (from.getMonth() - start.getMonth());
+    let k = Math.max(0, Math.floor(months / step) * step);
+    let d = addMonthsClamped(start, k, anchor);
+    let guard = 0;
+    while (d < from && guard++ < 800) {
+      k += step;
+      d = addMonthsClamped(start, k, anchor);
+    }
+    return d;
+  }
+
+  function occurrences(sub, from, to) {
+    const out = [];
+    let d = nextBilling(sub, from);
+    let guard = 0;
+    while (d <= to && guard++ < 400) {
+      out.push(d);
+      d = nextBilling(sub, addDays(d, 1));
+    }
+    return out;
+  }
+
+  /* ═══════════════════════════════════════════
+     금액 · 환율
+     ═══════════════════════════════════════════ */
+  function krwPerUnit(cur) {
+    return cur === "KRW" ? 1 : state.rates[cur] / CURRENCIES[cur].per;
+  }
+
+  // 기준 통화 기준으로 본 환율 (예: base=JPY 이면 "1 USD = 150 JPY")
+  function rateInBase(cur) {
+    return CURRENCIES[cur].per * krwPerUnit(cur) / krwPerUnit(state.base);
+  }
+
+  function setRateFromBase(cur, value) {
+    // value = CURRENCIES[cur].per 단위가 기준 통화로 얼마인지
+    state.rates[cur] = value * krwPerUnit(state.base);
+  }
+
+  function inBase(sub) {
+    if (sub.currency === state.base) return sub.amount;
+    return sub.amount * krwPerUnit(sub.currency) / krwPerUnit(state.base);
+  }
+
+  function monthlyOf(sub) { return inBase(sub) * CYCLE_TO_MONTHLY[sub.cycle]; }
+
+  function fmt(v, cur) {
+    const c = CURRENCIES[cur] ? cur : state.base;
+    const m = CURRENCIES[c];
+    return m.sym + v.toLocaleString(locale(), {
+      minimumFractionDigits: m.dec, maximumFractionDigits: m.dec
+    });
+  }
+
+  // 자릿수가 큰 통화는 만/천 단위로 줄여 쓴다
+  function fmtCompact(v) {
+    const m = CURRENCIES[state.base];
+    if (m.dec === 0 && v >= 10000) {
+      const unit = (state.lang === "en") ? null : "万";
+      if (state.lang === "ko") return m.sym + trimZero(v / 10000, v >= 100000) + "만";
+      if (unit) return m.sym + trimZero(v / 10000, v >= 100000) + unit;
+      return m.sym + Math.round(v / 1000) + "k";
+    }
+    return fmt(v);
+  }
+
+  function trimZero(n, whole) {
+    return n.toFixed(whole ? 0 : 1).replace(/\.0$/, "");
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function activeItems() { return state.items.filter(function (s) { return s.active; }); }
+
+  /* ═══════════════════════════════════════════
+     툴팁
+     ═══════════════════════════════════════════ */
+  const tip = document.getElementById("tip");
+
+  function showTip(html, x, y) {
+    tip.innerHTML = html;
+    tip.classList.add("on");
+    const pad = 10;
+    const w = tip.offsetWidth;
+    tip.style.left = Math.min(Math.max(x, w / 2 + pad), window.innerWidth - w / 2 - pad) + "px";
+    tip.style.top = (y - 10) + "px";
+  }
+
+  function hideTip() { tip.classList.remove("on"); }
+
+  /* ═══════════════════════════════════════════
+     정적 문자열 적용
+     ═══════════════════════════════════════════ */
+  function applyStatic() {
+    document.documentElement.lang = state.lang;
+    document.title = t("doc.title");
+
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      el.textContent = t(el.getAttribute("data-i18n"));
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (el) {
+      el.placeholder = t(el.getAttribute("data-i18n-ph"));
+    });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+      el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
+    });
+
+    langSel.innerHTML = LANGS.map(function (l) {
+      return '<option value="' + l + '">' + LANG_NAME[l] + "</option>";
+    }).join("");
+    langSel.value = state.lang;
+
+    baseSel.innerHTML = CUR_CODES.map(function (c) {
+      return '<option value="' + c + '">' + esc(t("cur." + c)) + "</option>";
+    }).join("");
+    baseSel.value = state.base;
+
+    fCur.innerHTML = CUR_CODES.map(function (c) {
+      return '<option value="' + c + '">' + c + "</option>";
+    }).join("");
+
+    fCycle.innerHTML = CYCLES.map(function (c) {
+      return '<option value="' + c + '">' + esc(t("cycle." + c)) + "</option>";
+    }).join("");
+
+    fCat.innerHTML = CAT_KEYS.map(function (k) {
+      return '<option value="' + k + '">' + esc(t("cat." + k)) + "</option>";
+    }).join("");
+
+    renderPresets();
+  }
+
+  function renderPresets() {
+    const list = PRESETS[state.lang] || PRESETS.en;
+    document.getElementById("presets").innerHTML = list.map(function (p, i) {
+      return '<button type="button" class="chip" data-p="' + i + '">' + esc(p.n) + "</button>";
+    }).join("");
+  }
+
+  /* ═══════════════════════════════════════════
+     렌더
+     ═══════════════════════════════════════════ */
+  function renderAll() {
+    renderHero();
+    renderTimeline();
+    renderTable();
+    renderCategories();
+    renderUpcoming();
+    renderFoot();
+    syncFxSummary();
+  }
+
+  function renderHero() {
+    const act = activeItems();
+    const monthly = act.reduce(function (a, s) { return a + monthlyOf(s); }, 0);
+    document.getElementById("mTotal").textContent = act.length ? fmt(monthly) : "—";
+
+    const paused = state.items.length - act.length;
+    document.getElementById("mTotalSub").innerHTML = act.length
+      ? esc(t("sum.detail", {
+          n: act.length,
+          paused: paused ? t("sum.paused", { n: paused }) : "",
+          avg: fmt(monthly * 12 / 365)
+        }))
+      : esc(t("sum.empty"));
+
+    document.getElementById("yTotal").textContent = act.length ? fmt(monthly * 12) : "—";
+
+    const tdy = today();
+    const eom = new Date(tdy.getFullYear(), tdy.getMonth() + 1, 0);
+    let rest = 0;
+    act.forEach(function (s) {
+      occurrences(s, tdy, eom).forEach(function () { rest += inBase(s); });
+    });
+    document.getElementById("yTotalSub").textContent = act.length
+      ? t("sum.restOfMonth", { amount: fmt(rest) })
+      : t("sum.yearHint");
+
+    let next = null;
+    act.forEach(function (s) {
+      const d = nextBilling(s, tdy);
+      if (!next || d < next.date) next = { date: d, sub: s };
+    });
+
+    const nameEl = document.getElementById("nextName");
+    const metaEl = document.getElementById("nextMeta");
+    if (next) {
+      const n = daysBetween(tdy, next.date);
+      nameEl.innerHTML = '<span class="pill' + (n <= 3 ? " urgent" : "") + '">' + esc(dday(n)) + "</span> " + esc(next.sub.name);
+      metaEl.textContent = t("sum.nextMeta", {
+        date: fmtDateLong(next.date), amount: fmt(inBase(next.sub))
+      });
+    } else {
+      nameEl.textContent = "—";
+      metaEl.textContent = t("sum.noNext");
+    }
+  }
+
+  function renderTimeline() {
+    const tlEl = document.getElementById("tl");
+    const axEl = document.getElementById("tlAxis");
+    const tdy = today();
+    const end = addDays(tdy, 29);
+
+    const days = [];
+    for (let i = 0; i < 30; i++) days.push({ date: addDays(tdy, i), total: 0, list: [] });
+
+    activeItems().forEach(function (s) {
+      occurrences(s, tdy, end).forEach(function (d) {
+        const i = daysBetween(tdy, d);
+        if (i >= 0 && i < 30) { days[i].total += inBase(s); days[i].list.push(s); }
+      });
+    });
+
+    const max = days.reduce(function (m, d) { return Math.max(m, d.total); }, 0);
+    const sum30 = days.reduce(function (a, d) { return a + d.total; }, 0);
+
+    document.getElementById("tlPeak").textContent = max > 0
+      ? t("tl.sum", { total: fmt(sum30), max: fmt(max) })
+      : t("tl.none");
+
+    tlEl.innerHTML = days.map(function (d, i) {
+      const has = d.total > 0;
+      const h = max > 0 ? Math.max(4, Math.round((d.total / max) * 100)) : 0;
+      return '<div class="tl-day" data-i="' + i + '" data-has="' + (has ? 1 : 0) + '">' +
+        (has
+          ? '<div class="tl-bar' + (i <= 3 ? " urgent" : "") + '" style="height:' + h + '%"></div>'
+          : '<div class="tl-empty"></div>') + "</div>";
+    }).join("");
+
+    axEl.innerHTML = [0, 7, 14, 21, 29].map(function (i) {
+      const cls = i === 0 ? "today" : i === 29 ? "last" : "";
+      const label = i === 0 ? t("dday.today") : fmtDateShort(days[i].date);
+      return '<span class="' + cls + '" style="left:' + (((i + 0.5) / 30) * 100).toFixed(2) + '%">' +
+        esc(label) + "</span>";
+    }).join("");
+
+    tlEl.querySelectorAll(".tl-day").forEach(function (el) {
+      el.addEventListener("mouseenter", function () {
+        const d = days[Number(el.dataset.i)];
+        const r = el.getBoundingClientRect();
+        const title = fmtDateLong(d.date);
+        if (!d.total) {
+          showTip('<div class="tip-t">' + esc(title) + "</div>" + esc(t("tl.noPay")), r.left + r.width / 2, r.top);
+          return;
+        }
+        const rows = d.list.map(function (s) {
+          return '<div class="tip-r"><span>' + esc(s.name) + "</span><span>" + fmt(inBase(s)) + "</span></div>";
+        }).join("");
+        showTip('<div class="tip-t">' + esc(title) + " · " + fmt(d.total) + "</div>" + rows,
+          r.left + r.width / 2, r.top);
+      });
+      el.addEventListener("mouseleave", hideTip);
+    });
+  }
+
+  function renderTable() {
+    const wrap = document.getElementById("tableWrap");
+    const hint = document.getElementById("listHint");
+
+    if (!state.items.length) {
+      hint.textContent = "";
+      wrap.innerHTML =
+        '<div class="empty">' +
+          "<h3>" + esc(t("empty.title")) + "</h3>" +
+          "<p>" + esc(t("empty.body")) + "</p>" +
+          '<div class="row">' +
+            '<button class="btn btn-primary" data-act="add">' + esc(t("ctrl.add")) + "</button>" +
+            '<button class="btn" data-act="sample">' + esc(t("empty.sample")) + "</button>" +
+          "</div>" +
+        "</div>";
+      wrap.querySelector('[data-act="add"]').addEventListener("click", function () { openEdit(null); });
+      wrap.querySelector('[data-act="sample"]').addEventListener("click", loadSample);
+      return;
+    }
+
+    const tdy = today();
+    const totalMonthly = activeItems().reduce(function (a, s) { return a + monthlyOf(s); }, 0);
+
+    const rows = state.items.map(function (s) {
+      return { s: s, monthly: monthlyOf(s), next: nextBilling(s, tdy) };
+    });
+
+    rows.sort(function (a, b) {
+      const dir = sort.dir === "asc" ? 1 : -1;
+      if (sort.key === "name") return a.s.name.localeCompare(b.s.name, locale()) * dir;
+      if (sort.key === "next") return (a.next - b.next) * dir;
+      return (a.monthly - b.monthly) * dir;
+    });
+
+    hint.textContent = t("list.count", { n: state.items.length });
+
+    const arrow = function (k) {
+      return sort.key === k ? '<span class="arrow">' + (sort.dir === "asc" ? "▲" : "▼") + "</span>" : "";
+    };
+
+    let html =
+      "<table><thead><tr>" +
+        '<th class="sortable" data-sort="name">' + esc(t("th.service")) + " " + arrow("name") + "</th>" +
+        "<th>" + esc(t("th.cycle")) + "</th>" +
+        '<th class="r">' + esc(t("th.amount")) + "</th>" +
+        '<th class="r sortable" data-sort="monthly">' + esc(t("th.monthly")) + " " + arrow("monthly") + "</th>" +
+        '<th class="r sortable" data-sort="next">' + esc(t("th.next")) + " " + arrow("next") + "</th>" +
+        '<th class="r">' + esc(t("th.share")) + "</th>" +
+        '<th class="r"><span class="sr">' + esc(t("th.actions")) + "</span></th>" +
+      "</tr></thead><tbody>";
+
+    rows.forEach(function (r) {
+      const s = r.s;
+      const n = daysBetween(tdy, r.next);
+      const share = totalMonthly > 0 && s.active ? (r.monthly / totalMonthly) * 100 : 0;
+      html +=
+        '<tr class="' + (s.active ? "" : "paused") + '">' +
+          '<td><div class="svc"><span class="badge">' + esc(s.name.trim().charAt(0) || "?") + "</span>" +
+            '<span><span class="svc-name">' + esc(s.name) + "</span>" +
+            '<br><span class="svc-cat">' + esc(t("cat." + s.category)) +
+              (s.note ? " · " + esc(s.note) : "") + "</span></span></div></td>" +
+          "<td>" + esc(t("cycle." + s.cycle)) + "</td>" +
+          '<td class="r num">' + fmt(s.amount, s.currency) + "</td>" +
+          '<td class="r num" style="font-weight:700;">' + fmt(r.monthly) + "</td>" +
+          '<td class="r">' +
+            (s.active
+              ? '<span class="pill' + (n <= 3 ? " urgent" : "") + '">' + esc(dday(n)) + "</span>" +
+                '<br><span class="cell-note num">' + toISO(r.next) + "</span>"
+              : '<span class="pill muted">' + esc(t("badge.paused")) + "</span>") +
+          "</td>" +
+          '<td class="r num">' + (s.active ? share.toFixed(1) + "%" : "—") + "</td>" +
+          '<td class="r"><div class="rowacts">' +
+            '<button class="btn btn-ghost btn-sm" data-edit="' + s.id + '">' + esc(t("act.edit")) + "</button>" +
+            '<button class="btn btn-ghost btn-sm" data-toggle="' + s.id + '">' +
+              esc(s.active ? t("act.pause") : t("act.resume")) + "</button>" +
+            '<button class="btn btn-ghost btn-sm" data-del="' + s.id + '">' + esc(t("act.delete")) + "</button>" +
+          "</div></td>" +
+        "</tr>";
+    });
+
+    wrap.innerHTML = html + "</tbody></table>";
+
+    wrap.querySelectorAll("th.sortable").forEach(function (th) {
+      th.addEventListener("click", function () {
+        const k = th.dataset.sort;
+        if (sort.key === k) sort.dir = sort.dir === "asc" ? "desc" : "asc";
+        else { sort.key = k; sort.dir = (k === "monthly") ? "desc" : "asc"; }
+        renderTable();
+      });
+    });
+
+    wrap.querySelectorAll("[data-edit]").forEach(function (b) {
+      b.addEventListener("click", function () { openEdit(b.dataset.edit); });
+    });
+
+    wrap.querySelectorAll("[data-toggle]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const s = state.items.find(function (x) { return x.id === b.dataset.toggle; });
+        if (s) { s.active = !s.active; save(); renderAll(); }
+      });
+    });
+
+    wrap.querySelectorAll("[data-del]").forEach(function (b) {
+      let armed = false, timer = null;
+      b.addEventListener("click", function () {
+        if (!armed) {
+          armed = true;
+          b.textContent = t("act.confirm");
+          b.classList.add("btn-danger");
+          timer = setTimeout(function () {
+            armed = false;
+            b.textContent = t("act.delete");
+            b.classList.remove("btn-danger");
+          }, 3000);
+          return;
+        }
+        clearTimeout(timer);
+        state.items = state.items.filter(function (x) { return x.id !== b.dataset.del; });
+        save();
+        renderAll();
+      });
+    });
+  }
+
+  function renderCategories() {
+    const el = document.getElementById("catChart");
+    const act = activeItems();
+
+    if (!act.length) {
+      el.innerHTML = '<div class="empty" style="padding:30px 20px;"><p style="margin:0;">' +
+        esc(t("cat.none")) + "</p></div>";
+      return;
+    }
+
+    const map = {};
+    act.forEach(function (s) {
+      if (!map[s.category]) map[s.category] = { total: 0, n: 0 };
+      map[s.category].total += monthlyOf(s);
+      map[s.category].n++;
+    });
+
+    const list = Object.keys(map).map(function (k) {
+      return { key: k, total: map[k].total, n: map[k].n };
+    }).sort(function (a, b) { return b.total - a.total; });
+
+    const max = list[0].total;
+    const sum = list.reduce(function (a, x) { return a + x.total; }, 0);
+
+    el.innerHTML = '<div class="bars">' + list.map(function (x, i) {
+      const w = Math.max(2, (x.total / max) * 100);
+      return '<div class="bar-row" data-i="' + i + '">' +
+        '<div class="bar-label">' + esc(t("cat." + x.key)) + "</div>" +
+        '<div class="bar-track"><div class="bar-fill" style="width:' + w + '%"></div></div>' +
+        '<div class="bar-val num">' + fmtCompact(x.total) + "</div>" +
+      "</div>";
+    }).join("") + "</div>";
+
+    el.querySelectorAll(".bar-row").forEach(function (row) {
+      const x = list[Number(row.dataset.i)];
+      row.addEventListener("mouseenter", function () {
+        const r = row.getBoundingClientRect();
+        showTip('<div class="tip-t">' + esc(t("cat." + x.key)) + "</div>" +
+          '<div class="tip-r"><span>' + esc(t("cat.monthly")) + "</span><span>" + fmt(x.total) + "</span></div>" +
+          '<div class="tip-r"><span>' + esc(t("cat.share")) + "</span><span>" + ((x.total / sum) * 100).toFixed(1) + "%</span></div>" +
+          '<div class="tip-r"><span>' + esc(t("cat.count")) + "</span><span>" + x.n + "</span></div>",
+          r.left + r.width / 2, r.top);
+      });
+      row.addEventListener("mouseleave", hideTip);
+    });
+  }
+
+  function renderUpcoming() {
+    const el = document.getElementById("upcoming");
+    const tdy = today();
+    const end = addDays(tdy, 60);
+    const list = [];
+
+    activeItems().forEach(function (s) {
+      occurrences(s, tdy, end).forEach(function (d) { list.push({ s: s, d: d }); });
+    });
+
+    list.sort(function (a, b) { return a.d - b.d; });
+
+    if (!list.length) {
+      el.innerHTML = '<div class="empty" style="padding:30px 20px;"><p style="margin:0;">' +
+        esc(t("up.none")) + "</p></div>";
+      return;
+    }
+
+    const shown = list.slice(0, 8);
+    el.innerHTML = '<div class="up-list">' + shown.map(function (x) {
+      const n = daysBetween(tdy, x.d);
+      return '<div class="up-item">' +
+        '<span class="pill' + (n <= 3 ? " urgent" : "") + '">' + esc(dday(n)) + "</span>" +
+        '<span class="up-main"><span class="up-name">' + esc(x.s.name) + "</span>" +
+        '<br><span class="up-date">' + toISO(x.d) + "</span></span>" +
+        '<span class="up-amt num">' + fmt(inBase(x.s)) + "</span></div>";
+    }).join("") + "</div>" +
+    (list.length > shown.length
+      ? '<div style="padding:9px 18px;font-size:12px;color:var(--ink-3);border-top:1px solid var(--line);">' +
+        esc(t("up.more", { n: list.length - shown.length })) + "</div>"
+      : "");
+  }
+
+  function renderFoot() {
+    document.getElementById("storeNote").textContent = storageOK ? t("foot.stored") : t("foot.blocked");
+  }
+
+  /* ═══════════════════════════════════════════
+     편집 다이얼로그
+     ═══════════════════════════════════════════ */
+  const editDlg = document.getElementById("editDlg");
+  const fName = document.getElementById("fName");
+  const fAmount = document.getElementById("fAmount");
+  const fCur = document.getElementById("fCur");
+  const fCycle = document.getElementById("fCycle");
+  const fDate = document.getElementById("fDate");
+  const fCat = document.getElementById("fCat");
+  const fNote = document.getElementById("fNote");
+  const formErr = document.getElementById("formErr");
+  const langSel = document.getElementById("langSel");
+  const baseSel = document.getElementById("baseCur");
+
+  document.getElementById("presets").addEventListener("click", function (ev) {
+    const b = ev.target.closest("[data-p]");
+    if (!b) return;
+    const p = (PRESETS[state.lang] || PRESETS.en)[Number(b.dataset.p)];
+    fName.value = p.n;
+    fAmount.value = p.a;
+    fCur.value = p.c;
+    fCat.value = p.k;
+    fCycle.value = "monthly";
+    formErr.textContent = "";
+    fAmount.focus();
+    fAmount.select();
+  });
+
+  function openEdit(id) {
+    editingId = id;
+    formErr.textContent = "";
+    const isNew = !id;
+    document.getElementById("editTitle").textContent = isNew ? t("dlg.add") : t("dlg.edit");
+    document.getElementById("presetWrap").style.display = isNew ? "" : "none";
+
+    if (isNew) {
+      fName.value = "";
+      fAmount.value = "";
+      fCur.value = state.base;
+      fCycle.value = "monthly";
+      fDate.value = toISO(today());
+      fCat.value = "entertainment";
+      fNote.value = "";
+    } else {
+      const s = state.items.find(function (x) { return x.id === id; });
+      if (!s) return;
+      fName.value = s.name;
+      fAmount.value = s.amount;
+      fCur.value = s.currency;
+      fCycle.value = s.cycle;
+      fDate.value = s.startDate;
+      fCat.value = s.category;
+      fNote.value = s.note;
+    }
+
+    editDlg.showModal();
+    setTimeout(function () { fName.focus(); }, 30);
+  }
+
+  document.getElementById("saveBtn").addEventListener("click", function () {
+    const name = fName.value.trim();
+    const amount = Number(fAmount.value);
+
+    if (!name) { formErr.textContent = t("err.name"); fName.focus(); return; }
+    if (!Number.isFinite(amount) || amount <= 0) { formErr.textContent = t("err.amount"); fAmount.focus(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fDate.value)) { formErr.textContent = t("err.date"); fDate.focus(); return; }
+
+    const data = {
+      id: editingId || uid(),
+      name: name, amount: amount, currency: fCur.value, cycle: fCycle.value,
+      startDate: fDate.value, category: fCat.value, active: true, note: fNote.value.trim()
+    };
+
+    if (editingId) {
+      const i = state.items.findIndex(function (x) { return x.id === editingId; });
+      data.active = state.items[i].active;
+      state.items[i] = normalize(data);
+    } else {
+      state.items.push(normalize(data));
+    }
+
+    save();
+    renderAll();
+    editDlg.close();
+  });
+
+  /* ═══════════════════════════════════════════
+     환율 다이얼로그
+     ═══════════════════════════════════════════ */
+  const fxDlg = document.getElementById("fxDlg");
+  const fxGrid = document.getElementById("fxGrid");
+  const fxErr = document.getElementById("fxErr");
+
+  function rateInputValue(cur) {
+    const v = rateInBase(cur);
+    const dp = v >= 1000 ? 0 : v >= 100 ? 2 : v >= 1 ? 4 : 6;
+    return Number(v.toFixed(dp));
+  }
+
+  function openFx() {
+    fxErr.textContent = "";
+    const others = CUR_CODES.filter(function (c) { return c !== state.base; });
+    fxGrid.style.gridTemplateColumns = "repeat(" + Math.min(others.length, 3) + ", 1fr)";
+    fxGrid.innerHTML = others.map(function (c) {
+      const per = CURRENCIES[c].per;
+      const v = rateInputValue(c);
+      // data-orig: 열었을 때의 값. 손대지 않은 행은 저장에서 건너뛰어
+      // 표시용 반올림 때문에 환율이 조금씩 흔들리는 것을 막는다.
+      return '<label class="lbl"><span>' + (per > 1 ? per + " " : "1 ") + c + "</span>" +
+        '<div class="fx-in"><input type="number" min="0" step="any" inputmode="decimal" data-cur="' + c +
+        '" data-orig="' + v + '" value="' + v + '"><span>' +
+        esc(CURRENCIES[state.base].sym) + "</span></div></label>";
+    }).join("");
+    fxDlg.showModal();
+  }
+
+  document.getElementById("fxBtn").addEventListener("click", openFx);
+
+  document.getElementById("fxSave").addEventListener("click", function () {
+    const next = [];
+    let bad = false;
+
+    fxGrid.querySelectorAll("input[data-cur]").forEach(function (inp) {
+      const v = Number(inp.value);
+      if (!Number.isFinite(v) || v <= 0) { bad = true; return; }
+      if (v === Number(inp.dataset.orig)) return;   // 손대지 않은 행
+      next.push({ cur: inp.dataset.cur, value: v });
+    });
+
+    if (bad) { fxErr.textContent = t("fx.err"); return; }
+
+    // 원화 행을 먼저 처리한다. 원화는 내부 환산 축이라, 이 행을 고치는 것은
+    // "기준 통화가 원화에 대해 얼마인가"를 다시 잡는 일이고 나머지 계산의 출발점이 된다.
+    const krwRow = next.filter(function (x) { return x.cur === "KRW"; })[0];
+    if (krwRow) {
+      const newKrwPerBase = CURRENCIES.KRW.per / krwRow.value;
+      state.rates[state.base] = newKrwPerBase * CURRENCIES[state.base].per;
+    }
+
+    next.forEach(function (x) {
+      if (x.cur !== "KRW") setRateFromBase(x.cur, x.value);
+    });
+    delete state.rates.KRW;
+
+    save();
+    renderAll();
+    fxDlg.close();
+  });
+
+  function syncFxSummary() {
+    document.getElementById("fxSum").textContent = CUR_CODES
+      .filter(function (c) { return c !== state.base; })
+      .map(function (c) {
+        const per = CURRENCIES[c].per;
+        return (per > 1 ? per + c : c) + " " + rateInputValue(c).toLocaleString(locale());
+      })
+      .join(" · ");
+  }
+
+  /* ═══════════════════════════════════════════
+     백업 다이얼로그
+     ═══════════════════════════════════════════ */
+  const dataDlg = document.getElementById("dataDlg");
+  const dataText = document.getElementById("dataText");
+  const dataErr = document.getElementById("dataErr");
+
+  document.getElementById("dataBtn").addEventListener("click", function () {
+    dataErr.textContent = "";
+    dataText.value = JSON.stringify(state, null, 2);
+    dataDlg.showModal();
+  });
+
+  document.getElementById("copyBtn").addEventListener("click", function () {
+    const btn = document.getElementById("copyBtn");
+    const done = function () {
+      btn.textContent = t("data.copied");
+      setTimeout(function () { btn.textContent = t("data.copy"); }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(dataText.value).then(done, function () { dataText.select(); });
+    } else {
+      dataText.select();
+      try { document.execCommand("copy"); done(); }
+      catch (e) { dataErr.textContent = t("data.errCopy"); }
+    }
+  });
+
+  document.getElementById("fileBtn").addEventListener("click", function () {
+    try {
+      const blob = new Blob([dataText.value], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "subwatch-" + toISO(today()) + ".json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    } catch (e) {
+      dataErr.textContent = t("data.errFile");
+    }
+  });
+
+  document.getElementById("importBtn").addEventListener("click", function () {
+    let p;
+    try { p = JSON.parse(dataText.value); }
+    catch (e) { dataErr.textContent = t("data.errJson"); return; }
+
+    if (!p || !Array.isArray(p.items)) { dataErr.textContent = t("data.errItems"); return; }
+
+    state.items = p.items.filter(isValidItem).map(normalize);
+    applyMeta(p);
+
+    save();
+    applyStatic();
+    renderAll();
+    dataDlg.close();
+  });
+
+  /* ═══════════════════════════════════════════
+     컨트롤
+     ═══════════════════════════════════════════ */
+  document.querySelectorAll("[data-close]").forEach(function (b) {
+    b.addEventListener("click", function () { b.closest("dialog").close(); });
+  });
+
+  document.getElementById("addBtn").addEventListener("click", function () { openEdit(null); });
+
+  langSel.addEventListener("change", function () {
+    state.lang = langSel.value;
+    if (!state.baseTouched) state.base = DEFAULT_BASE[state.lang];
+    save();
+    applyStatic();
+    renderAll();
+  });
+
+  baseSel.addEventListener("change", function () {
+    state.base = baseSel.value;
+    state.baseTouched = true;
+    save();
+    renderAll();
+  });
+
+  let wipeArmed = false;
+  document.getElementById("wipeBtn").addEventListener("click", function () {
+    const b = document.getElementById("wipeBtn");
+    if (!wipeArmed) {
+      wipeArmed = true;
+      b.textContent = t("foot.wipeConfirm");
+      setTimeout(function () { wipeArmed = false; b.textContent = t("foot.wipe"); }, 3500);
+      return;
+    }
+    wipeArmed = false;
+    b.textContent = t("foot.wipe");
+    state.items = [];
+    save();
+    renderAll();
+  });
+
+  window.addEventListener("scroll", hideTip, { passive: true });
+
+  /* ═══════════════════════════════════════════
+     샘플
+     ═══════════════════════════════════════════ */
+  function loadSample() {
+    const presets = PRESETS[state.lang] || PRESETS.en;
+    const extra = SAMPLE_EXTRA[state.lang] || SAMPLE_EXTRA.en;
+    const tdy = today();
+
+    const mk = function (name, amount, cur, key, cycle, day, ago) {
+      const anchor = addMonthsClamped(tdy, -(ago || 1), Math.min(day, 28));
+      return normalize({
+        id: uid(), name: name, amount: amount, currency: cur, cycle: cycle,
+        startDate: toISO(anchor), category: key, active: true, note: ""
+      });
+    };
+
+    state.items = presets.slice(0, 8).map(function (p, i) {
+      return mk(p.n, p.a, p.c, p.k, "monthly", SAMPLE_DAYS[i], 1);
+    }).concat(extra.map(function (e) {
+      return mk(e.n, e.a, e.c, e.k, e.cycle, e.day, e.ago);
+    }));
+
+    save();
+    renderAll();
+  }
+
+  /* ═══════════════════════════════════════════
+     시작
+     ═══════════════════════════════════════════ */
+  load();
+  applyStatic();
+  renderAll();
+})();
+</script>
+</body>
+</html>
